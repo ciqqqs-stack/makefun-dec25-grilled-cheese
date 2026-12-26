@@ -17,9 +17,19 @@ class TestEntry(unittest.TestCase):
         self.assertEqual(text.strip(), main.LINE)
 
     def test_validate_rejects_bad(self):
-        for bad in ["", "   ", "a\nb", "x" * 201, 'say "hi"', "it's"]:
-            with self.assertRaises(ValueError):
-                main.validate(bad)
+        for bad in ["", "   ", "a\nb", "a\rb", "x" * 201, 'say "hi"',
+                    "it's", " padded", "padded ", None, 42]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    main.validate(bad)
+
+    def test_validate_boundary_and_messages(self):
+        self.assertEqual(main.validate("x" * main.MAX_CHARS),
+                         "x" * main.MAX_CHARS)
+        with self.assertRaisesRegex(ValueError, "201 characters; limit is 200"):
+            main.validate("x" * 201)
+        with self.assertRaisesRegex(ValueError, "must not contain quotes"):
+            main.validate('say "hi"')
 
     def test_main_writes_output(self):
         with tempfile.TemporaryDirectory() as tmp:
